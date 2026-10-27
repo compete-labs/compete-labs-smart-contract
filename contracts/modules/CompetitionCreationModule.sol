@@ -5,13 +5,10 @@ import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 
 import {ManagerStorage} from "./ManagerStorage.sol";
 import {CompetitionHelper} from "../helpers/CompetitionHelper.sol";
-import {FormationHelper} from "../helpers/FormationHelper.sol";
 
 /// @title CompetitionCreationModule
 /// @notice Pembuatan kompetisi (+ platform fee & prize escrow) dan getter kompetisi.
 abstract contract CompetitionCreationModule is ManagerStorage {
-    error InvalidFormation();
-    error InvalidEndTime();
     error FeeOptionNotFound();
     error PrizeAmountZero();
 
@@ -22,8 +19,6 @@ abstract contract CompetitionCreationModule is ManagerStorage {
         uint256 indexed id,
         address indexed organization,
         string cid,
-        string formation,
-        uint256 prizeCertificateClaim,
         string certificateCID,
         uint256 priceCompetitionFeeId,
         bytes signature
@@ -70,13 +65,10 @@ abstract contract CompetitionCreationModule is ManagerStorage {
         Winners[] calldata _winners,
         uint256 _priceCompetitionFeeId,
         bytes calldata _signature
-    ) external payable {
-        if (_competition.prizeCertificateClaim <= block.timestamp)
-            revert InvalidEndTime();
-        if (!FormationHelper.isValidFormation(_competition.formation))
-            revert InvalidFormation();
+    ) external payable onlyMatchingOrganization(_competition.organization) {
         if (_winners.length == 0) revert MustHaveWinner();
 
+        // Verifikasi signature dan pastikan hanya bisa digunakan satu kali (anti-replay)
         CompetitionHelper.verifySig(
             keccak256(
                 abi.encode(
@@ -88,7 +80,8 @@ abstract contract CompetitionCreationModule is ManagerStorage {
                 )
             ),
             _signature,
-            signerAddress
+            signerAddress,
+            usedSignatures
         );
 
         CompetitionHelper.requireTokenActive(
@@ -158,8 +151,6 @@ abstract contract CompetitionCreationModule is ManagerStorage {
                 newId,
                 comp.organization,
                 comp.cid,
-                comp.formation,
-                comp.prizeCertificateClaim,
                 comp.certificateCID,
                 _priceCompetitionFeeId,
                 _signature
@@ -261,13 +252,5 @@ abstract contract CompetitionCreationModule is ManagerStorage {
         uint256 _winnerId
     ) external view returns (Winners memory) {
         return winnerById[_winnerId];
-    }
-
-    function isCompetitionEnded(
-        uint256 _competitionId
-    ) external view returns (bool) {
-        return
-            block.timestamp >=
-            competitions[_competitionId].prizeCertificateClaim;
     }
 }

@@ -22,14 +22,15 @@ abstract contract ManagerStorage is Ownable {
     error PrizeTokenMismatch();
     error InvalidTeamId();
     error CompetitionDoesNotExist();
-    error CompetitionNotEnded();
     error PrizesAlreadyDistributed();
     error PrizesNotDistributed();
+    error SignatureAlreadyUsed();
+    error InvalidRecipient();
+    error NotOrganization();
 
     // Legacy (declared in the original contract, currently unused)
     error IncorrectFeeAmount();
     error InsufficientCompetitionPrize();
-    error NotOrganization();
 
     // =============================================================
     //                      STRUCTS
@@ -43,9 +44,7 @@ abstract contract ManagerStorage is Ownable {
     struct Competitions {
         uint256 id;
         string cid;
-        string formation;
         address organization;
-        uint256 prizeCertificateClaim;
         string certificateCID;
         CompetitionPayment payment;
     }
@@ -88,11 +87,13 @@ abstract contract ManagerStorage is Ownable {
     mapping(uint256 => TreasuryPrize) internal treasuryPrizeByCompetitionId;
     mapping(uint256 => mapping(address => uint256)) internal totalPaid;
 
-    mapping(uint256 => mapping(string => address))
-        internal winnerParticipant; // competitionId => teamId => participant
+    mapping(uint256 => mapping(string => address)) internal winnerParticipant; // competitionId => teamId => participant
     mapping(uint256 => string) internal winnerTeamId; // winnerId => teamId
     mapping(uint256 => uint256) internal winnersSetCount; // competitionId => jumlah winner dicatat
     mapping(uint256 => bool) internal prizesDistributed; // competitionId => sudah didistribusikan?
+
+    // Anti-replay: memastikan setiap signature hanya bisa dipakai satu kali
+    mapping(bytes32 => bool) internal usedSignatures;
 
     // =============================================================
     //                      MODIFIERS
@@ -104,20 +105,37 @@ abstract contract ManagerStorage is Ownable {
         _;
     }
 
-    /// @dev Cek apakah _competitionId valid ada di storage competitions
+    /// @dev Cek apakah _competitionId valid dan msg.sender adalah pemilik organisasi
     modifier onlyOrganization(uint256 _competitionId) {
         if (competitions[_competitionId].id == 0)
             revert CompetitionDoesNotExist();
+        if (msg.sender != competitions[_competitionId].organization)
+            revert NotOrganization();
         _;
     }
 
-    modifier onlyCompetitionEnd(uint256 _competitionId) {
-        if (competitions[_competitionId].id == 0)
-            revert CompetitionDoesNotExist();
-        if (
-            block.timestamp < competitions[_competitionId].prizeCertificateClaim
-        ) revert CompetitionNotEnded();
+    /// @dev Cek apakah msg.sender cocok dengan address organization yang diberikan (untuk createCompetition)
+    modifier onlyMatchingOrganization(address _organization) {
+        if (msg.sender != _organization) revert NotOrganization();
         _;
+    }
+
+    // =============================================================
+    //                      SIGNATURE GETTER
+    // =============================================================
+
+    /// @notice Mengecek apakah signature tertentu sudah pernah digunakan
+    function isSignatureUsed(
+        bytes calldata _signature
+    ) external view returns (bool) {
+        return usedSignatures[keccak256(_signature)];
+    }
+
+    /// @notice Mengecek apakah signature tertentu sudah pernah digunakan oleh user tertentu
+    function isSignatureUsedBy(
+        address,
+        bytes calldata _signature
+    ) external view returns (bool) {
+        return usedSignatures[keccak256(_signature)];
     }
 }
-

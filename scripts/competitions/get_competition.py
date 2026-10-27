@@ -31,11 +31,14 @@ def display_competition(contract, comp):
     if comp.id == 0:
         return
 
-    claim_ts = comp.prizeCertificateClaim
-    end_at_dt = datetime.fromtimestamp(claim_ts, tz=timezone.utc)
-    end_at_str = end_at_dt.strftime("%Y-%m-%d %H:%M:%S UTC")
-
     meta = fetch_from_kubo_ipfs(comp.cid) if hasattr(comp, "cid") and comp.cid else {}
+
+    claim_ts = meta.get("schedule", {}).get("prizeCertificateClaim") or getattr(comp, "prizeCertificateClaim", 0)
+    end_at_str = (
+        datetime.fromtimestamp(claim_ts, tz=timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
+        if claim_ts else "N/A"
+    )
+    formation_str = meta.get("formation") or getattr(comp, "formation", "-")
 
     print(f"\n{'='*50}")
     print(f"Competition #{comp.id}")
@@ -49,7 +52,9 @@ def display_competition(contract, comp):
     if meta.get("requirements"):
         print(f"Requirements: {meta['requirements']}")
     print(f"CID         : ipfs://{comp.cid}")
-    print(f"Formation   : {comp.formation}")
+    print(f"Formation   : {formation_str}")
+    if meta.get("format"):
+        print(f"Format      : {meta['format']}")
     print(f"Organization: {comp.organization}")
     print(f"Prize Certificate Claim: {end_at_str} ({claim_ts})")
     print(f"Certificate : ipfs://{comp.certificateCID}")

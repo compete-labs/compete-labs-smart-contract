@@ -117,12 +117,12 @@ def cli(account_name, competition_id, team_id, contract_address, network):
         caller_checksum = Web3.to_checksum_address(akun.address)
 
         # Must match CompetitionManager.safeMintCertificateParticipant hash which now uses explicit _cid param.
-        # keccak256(abi.encodePacked(address(this), msg.sender, _competitionId, _teamId, _cid)) where _cid is raw CID.
+        # keccak256(abi.encodePacked(address(this), _competitionId, _teamId, _cid)) where _cid is raw CID.
         # Also matches API hashParticipantCertificate() which hashes freshly pinned metadata CID.
         # Use --cid <metadataCidRaw> to reproduce API sig exactly.
         msg_hash = Web3.solidity_keccak(
-            ["address", "address", "uint256", "uint256", "string"],
-            [contract_checksum, caller_checksum, competition_id, team_id, effective_cid_raw],
+            ["address", "uint256", "string", "string"],
+            [contract_checksum, competition_id, str(team_id), effective_cid_raw],
         )
         signable_msg = encode_defunct(primitive=msg_hash)
         signed_msg = signer_account.sign_message(signable_msg)

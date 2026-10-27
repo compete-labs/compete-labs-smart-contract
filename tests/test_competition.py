@@ -161,11 +161,11 @@ def test_soulbound_nft_mint_and_transfer(competition_manager, owner, organizatio
     contract_checksum = Web3.to_checksum_address(competition_manager.address)
     participant_checksum = Web3.to_checksum_address(participant.address)
 
-    # Single msg.sender — must match CompetitionManager.safeMintCertificateParticipant
-    # keccak256(abi.encodePacked(address(this), msg.sender, _competitionId, _teamId, uri))
+    # Must match CompetitionManager.safeMintCertificateParticipant
+    # keccak256(abi.encodePacked(address(this), _competitionId, _teamId, uri))
     msg_hash = Web3.solidity_keccak(
-        ["address", "address", "uint256", "string", "string"],
-        [contract_checksum, participant_checksum, 1, "team-1", uri],
+        ["address", "uint256", "string", "string"],
+        [contract_checksum, 1, "team-1", uri],
     )
     signable_msg = encode_defunct(primitive=msg_hash)
     signed_msg = signer_account.sign_message(signable_msg)

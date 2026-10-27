@@ -135,7 +135,6 @@ def cli(participant_address, competition_id, team_id, certificate_cid, certifica
         # Must match CompetitionManager.safeMintCertificateParticipant:
         # keccak256(abi.encodePacked(
         #   address(this),
-        #   msg.sender,
         #   _competitionId,
         #   _teamId,
         #   _cid
@@ -145,8 +144,8 @@ def cli(participant_address, competition_id, team_id, certificate_cid, certifica
         # Also matches API: certificate-signature.util.ts hashParticipantCertificate() which hashes the
         # freshly pinned metadata CID (pinJsonToIpfs) as _cid. Use --cid <metadataCidRaw> to reproduce API sig.
         msg_hash = Web3.solidity_keccak(
-            ["address", "address", "uint256", "uint256", "string"],
-            [contract_checksum, participant_checksum, competition_id, team_id, effective_cid_raw],
+            ["address", "uint256", "string", "string"],
+            [contract_checksum, competition_id, str(team_id), effective_cid_raw],
         )
         signable_msg = encode_defunct(primitive=msg_hash)
         signed_msg = signer_account.sign_message(signable_msg)

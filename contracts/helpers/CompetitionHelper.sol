@@ -16,6 +16,7 @@ library CompetitionHelper {
     error TokenNotListed();
     error TokenNotActive();
     error InvalidSignature();
+    error SignatureAlreadyUsed();
 
     // =============================================================
     //                      STRUCTS
@@ -37,12 +38,17 @@ library CompetitionHelper {
         if (!token.isActive) revert TokenNotActive();
     }
 
-    /// @dev Validasi tanda tangan terhadap signerAddress.
+    /// @dev Validasi tanda tangan terhadap signerAddress dan tandai telah dipakai (hanya 1 kali per signature).
     function verifySig(
         bytes32 messageHash,
         bytes calldata signature,
-        address signerAddress
-    ) internal view {
+        address signerAddress,
+        mapping(bytes32 => bool) storage usedSignatures
+    ) internal {
+        bytes32 sigHash = keccak256(signature);
+        if (usedSignatures[sigHash]) revert SignatureAlreadyUsed();
+        usedSignatures[sigHash] = true;
+
         address recovered = ECDSA.recover(
             MessageHashUtils.toEthSignedMessageHash(messageHash),
             signature

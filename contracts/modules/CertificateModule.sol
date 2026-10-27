@@ -50,7 +50,7 @@ abstract contract CertificateModule is
         string calldata _teamId,
         bytes calldata _signature,
         string calldata _cid
-    ) external onlyCompetitionEnd(_competitionId) returns (uint256) {
+    ) external competitionExists(_competitionId) returns (uint256) {
         if (bytes(_teamId).length == 0) revert InvalidTeamId();
 
         bytes32 certId = CertificateHelper.certId(
@@ -64,18 +64,19 @@ abstract contract CertificateModule is
 
         string memory uri = IPFSHelper.toIPFSURI(_cid);
 
+        // Verifikasi signature dan pastikan hanya bisa digunakan satu kali
         CompetitionHelper.verifySig(
             keccak256(
                 abi.encodePacked(
                     address(this),
-                    msg.sender,
                     _competitionId,
                     _teamId,
                     _cid
                 )
             ),
             _signature,
-            signerAddress
+            signerAddress,
+            usedSignatures
         );
 
         claimedParticipantCertificate[certId] = true;
@@ -110,10 +111,6 @@ abstract contract CertificateModule is
 
         if (comp.id == 0) revert CompetitionDoesNotExist();
 
-        if (block.timestamp < comp.prizeCertificateClaim) {
-            revert CompetitionNotEnded();
-        }
-
         string memory team = winnerTeamId[_winnerId];
 
         string memory uri = IPFSHelper.toIPFSURI(_cid);
@@ -130,12 +127,24 @@ abstract contract CertificateModule is
             revert CertificateAlreadyClaimed();
         }
 
+        address winnerParticipantAddr = winnerParticipant[w.competitionId][
+            team
+        ];
+        if (
+            winnerParticipantAddr != address(0) &&
+            msg.sender != winnerParticipantAddr
+        ) {
+            revert InvalidRecipient();
+        }
+
+        // Verifikasi signature dan pastikan hanya bisa digunakan satu kali
         CompetitionHelper.verifySig(
             keccak256(
-                abi.encodePacked(address(this), msg.sender, _winnerId, _cid)
+                abi.encodePacked(address(this), _winnerId, _cid)
             ),
             signature,
-            signerAddress
+            signerAddress,
+            usedSignatures
         );
 
         claimedWinnerCertificate[certId] = true;
@@ -200,4 +209,3 @@ abstract contract CertificateModule is
         return super.supportsInterface(interfaceId);
     }
 }
-

@@ -10,11 +10,9 @@ import {CompetitionHelper} from "../helpers/CompetitionHelper.sol";
 /// @notice Pencatatan pemenang (setWinner) dan distribusi hadiah (distributePrizes).
 abstract contract PrizeModule is ManagerStorage {
     error TreasuryDoesNotExist();
-    error InvalidRecipient();
     error WinnerDoesNotExist();
     error WinnerMismatch();
     error NotAllWinnersRecorded();
-    error DistributePeriodExpired();
 
     event WinnerSet(
         uint256 indexed winnerId,
@@ -48,7 +46,7 @@ abstract contract PrizeModule is ManagerStorage {
         uint256 _competitionId,
         string calldata _teamId,
         bytes calldata _signature
-    ) external onlyCompetitionEnd(_competitionId) {
+    ) external {
         Winners memory w = winnerById[_winnerId];
 
         if (w.id == 0) revert WinnerDoesNotExist();
@@ -56,6 +54,7 @@ abstract contract PrizeModule is ManagerStorage {
         if (bytes(_teamId).length == 0) revert InvalidTeamId();
         if (_participant == address(0)) revert InvalidRecipient();
 
+        // Verifikasi signature dan pastikan hanya bisa digunakan satu kali (anti-replay)
         CompetitionHelper.verifySig(
             keccak256(
                 abi.encodePacked(
@@ -67,7 +66,8 @@ abstract contract PrizeModule is ManagerStorage {
                 )
             ),
             _signature,
-            signerAddress
+            signerAddress,
+            usedSignatures
         );
 
         // Catat pemenang
@@ -91,15 +91,9 @@ abstract contract PrizeModule is ManagerStorage {
      */
     function distributePrizes(
         uint256 _competitionId
-    ) external onlyCompetitionEnd(_competitionId) {
+    ) external competitionExists(_competitionId) {
         if (prizesDistributed[_competitionId])
             revert PrizesAlreadyDistributed();
-
-        uint256 competitionEndTime = competitions[_competitionId]
-            .prizeCertificateClaim;
-        if (block.timestamp > competitionEndTime + 7 days) {
-            revert DistributePeriodExpired();
-        }
 
         Winners[] memory allWinners = winners[_competitionId];
         uint256 totalWinners = allWinners.length;

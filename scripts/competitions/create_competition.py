@@ -294,6 +294,7 @@ def cli(account_name, input_json, contract_address, network):
         org_setting = competition.get("organization", NATIVE_TOKEN)
         effective_org = akun.address if not org_setting or org_setting == NATIVE_TOKEN else org_setting
         formation_input = competition.get("formation", "1-3 member")
+        format_input = competition.get("format", "Online")
 
         if formation_input not in ("1-3 member", "1-5 member"):
             print(f"Error: Formation '{formation_input}' is invalid. Valid options: '1-3 member' or '1-5 member'.")
@@ -329,6 +330,7 @@ def cli(account_name, input_json, contract_address, network):
             "description": competition.get("description", ""),
             "requirements": competition.get("requirements", ""),
             "formation": formation_input,
+            "format": format_input,
             "schedule": {
                 "registrationWindow": reg_window,
                 "competitionWindow": comp_window,
@@ -352,7 +354,7 @@ def cli(account_name, input_json, contract_address, network):
         }
 
         comp_cid = competition.get("cid", "")
-        if not comp_cid or any(k in competition for k in ["name", "category", "description", "requirements", "schedule", "guideBookCID"]):
+        if not comp_cid or any(k in competition for k in ["name", "category", "description", "requirements", "schedule", "guideBookCID", "format"]):
             print("\nUploading competition metadata to Kubo IPFS (http://localhost:5001/api/v0/add)...")
             uploaded_cid = upload_to_kubo_ipfs(metadata_payload)
             if uploaded_cid:
@@ -385,9 +387,7 @@ def cli(account_name, input_json, contract_address, network):
         competition_input = (
             0,
             comp_cid,
-            formation_input,
             effective_org,
-            prize_claim,
             competition.get("certificateCID", ""),
             payment_input,
         )
@@ -424,7 +424,7 @@ def cli(account_name, input_json, contract_address, network):
         encoded_params = abi_encode(
             [
                 "address",
-                "(uint256,string,string,address,uint256,string,(address,uint256))",
+                "(uint256,string,address,string,(address,uint256))",
                 "(address,uint256)",
                 "(uint256,uint256,address,uint256,string)[]",
                 "uint256",
@@ -450,6 +450,7 @@ def cli(account_name, input_json, contract_address, network):
         print(f"{'='*50}")
         print(f"CID                     : ipfs://{comp_cid}")
         print(f"Formation               : {formation_input}")
+        print(f"Format                  : {format_input}")
         print(f"Organization            : {effective_org}")
         print(f"Registration Window End : {datetime.fromtimestamp(reg_window, tz=timezone.utc).strftime('%Y-%m-%d %H:%M:%S UTC')} ({reg_window})")
         print(f"Competition Window End  : {datetime.fromtimestamp(comp_window, tz=timezone.utc).strftime('%Y-%m-%d %H:%M:%S UTC')} ({comp_window})")
