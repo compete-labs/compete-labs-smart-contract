@@ -21,7 +21,73 @@
     "guideBookCID": "",
     "platformFeeId": 1,
     "tokenAddress": "0x01C5C0122039549AD1493B8220cABEdD739BC44E",
-    "fee": 1.23
+    "fee": 1.23,
+    "cases": [
+      "Case 1: Smarter Campus and Learning. Berfokus pada solusi digital untuk membantu mahasiswa belajar, berkolaborasi, dan mengakses peluang kampus.",
+      "Case 2: Stronger Communities and Everyday Services. Berfokus pada peningkatan layanan nyata atau alur kerja operasional agar lebih mudah diakses dan dikelola oleh komunitas, usaha kecil, relawan, serta penyedia layanan."
+    ],
+    "evaluationCriteria": [
+      {
+        "criteria": "Relevansi dan Kesesuaian Tema",
+        "instruction": "Sejauh mana solusi menjawab tantangan spesifik dari tema kompetisi.",
+        "weight": "25",
+        "rubricLevels": [
+          { "level": 0, "criteria": "Tidak ada hubungan dengan tema kompetisi." },
+          { "level": 1, "criteria": "Hubungan dengan tema sangat lemah dan hanya bersifat umum." },
+          { "level": 2, "criteria": "Solusi berhubungan dengan tema, tetapi belum menjawab tantangan spesifik." },
+          { "level": 3, "criteria": "Solusi menjawab tantangan tema dengan jelas dan relevan." },
+          { "level": 4, "criteria": "Solusi sangat tepat sasaran, menjawab tantangan spesifik, dan menunjukkan kesesuaian mendalam." }
+        ]
+      },
+      {
+        "criteria": "Kejelasan Masalah dan Validitas Argumen",
+        "instruction": "Seberapa kuat masalah didukung observasi atau bukti nyata.",
+        "weight": "20",
+        "rubricLevels": [
+          { "level": 0, "criteria": "Tidak menjelaskan masalah." },
+          { "level": 1, "criteria": "Masalah hanya berupa asumsi tanpa penjelasan memadai." },
+          { "level": 2, "criteria": "Masalah dijelaskan, tetapi bukti dan validitas argumen terbatas." },
+          { "level": 3, "criteria": "Masalah jelas dan didukung observasi atau bukti yang relevan." },
+          { "level": 4, "criteria": "Masalah sangat terdefinisi, didukung bukti kuat, dan menunjukkan pemahaman mendalam terhadap akar masalah." }
+        ]
+      },
+      {
+        "criteria": "Inovasi dan Keunggulan Solusi",
+        "instruction": "Keunikan value proposition dan integrasi teknologi.",
+        "weight": "25",
+        "rubricLevels": [
+          { "level": 0, "criteria": "Tidak ada solusi atau inovasi yang dijelaskan." },
+          { "level": 1, "criteria": "Solusi sangat umum dan tidak menunjukkan keunggulan." },
+          { "level": 2, "criteria": "Solusi memiliki beberapa pembeda, tetapi inovasinya masih terbatas." },
+          { "level": 3, "criteria": "Solusi memiliki value proposition dan keunggulan yang jelas." },
+          { "level": 4, "criteria": "Solusi menawarkan pendekatan inovatif, pembeda kuat, dan integrasi teknologi yang relevan serta bernilai." }
+        ]
+      },
+      {
+        "criteria": "Kelayakan Teknis dan Rencana Pengembangan",
+        "instruction": "Realisme tech stack dan rencana pengembangan.",
+        "weight": "15",
+        "rubricLevels": [
+          { "level": 0, "criteria": "Tidak ada penjelasan implementasi teknis." },
+          { "level": 1, "criteria": "Implementasi teknis tidak realistis atau tidak jelas." },
+          { "level": 2, "criteria": "Ada rencana teknis, tetapi masih terdapat kekurangan signifikan." },
+          { "level": 3, "criteria": "Arsitektur dan rencana pengembangan realistis." },
+          { "level": 4, "criteria": "Arsitektur matang, pilihan teknologi tepat, dan rencana implementasi sangat realistis." }
+        ]
+      },
+      {
+        "criteria": "Dampak dan Metrik Keberhasilan",
+        "instruction": "Kejelasan target dan keterukuran manfaat.",
+        "weight": "15",
+        "rubricLevels": [
+          { "level": 0, "criteria": "Tidak menjelaskan dampak." },
+          { "level": 1, "criteria": "Dampak hanya berupa klaim umum tanpa target." },
+          { "level": 2, "criteria": "Dampak dijelaskan, tetapi metrik keberhasilan belum jelas." },
+          { "level": 3, "criteria": "Dampak dan metrik keberhasilan terdefinisi dengan baik." },
+          { "level": 4, "criteria": "Dampak terukur, memiliki target kuantitatif yang jelas, dan metode evaluasi yang kuat." }
+        ]
+      }
+    ]
   },
   "winners": [
     {

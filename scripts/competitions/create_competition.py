@@ -218,6 +218,95 @@ def resolve_or_upload_file_cid(input_val: str, default_file_path: str, file_labe
     return input_val
 
 
+def normalize_cases(raw) -> list[str]:
+    """Normalize AI scoring cases (theme cases) into a list of strings."""
+    cases: list[str] = []
+    if not isinstance(raw, list):
+        return cases
+    for item in raw:
+        if isinstance(item, str):
+            text = item.strip()
+        elif isinstance(item, dict):
+            text = str(
+                item.get("case")
+                or item.get("title")
+                or item.get("description")
+                or ""
+            ).strip()
+        else:
+            text = str(item).strip()
+        if text:
+            cases.append(text)
+    return cases
+
+
+def normalize_rubric_levels(raw) -> list[dict]:
+    """Normalize rubric levels into [{level, criteria}] sorted from 0."""
+    levels: list[dict] = []
+    if isinstance(raw, dict):
+        for key, value in raw.items():
+            try:
+                level = int(key)
+            except (TypeError, ValueError):
+                continue
+            levels.append({"level": level, "criteria": str(value)})
+    elif isinstance(raw, list):
+        for index, item in enumerate(raw):
+            if isinstance(item, dict):
+                try:
+                    level = int(item.get("level", index))
+                except (TypeError, ValueError):
+                    level = index
+                criteria = str(
+                    item.get("criteria") or item.get("description") or ""
+                )
+            else:
+                level, criteria = index, str(item)
+            levels.append({"level": level, "criteria": criteria})
+
+    levels.sort(key=lambda item: item["level"])
+    # Renumber sequentially from 0 so it matches the DB auto-increment.
+    return [
+        {"level": index, "criteria": item["criteria"]}
+        for index, item in enumerate(levels)
+    ]
+
+
+def normalize_evaluation_criteria(raw) -> list[dict]:
+    """Normalize AI scoring evaluation criteria for competition metadata."""
+    criteria_list: list[dict] = []
+    if not isinstance(raw, list):
+        return criteria_list
+    for item in raw:
+        if not isinstance(item, dict):
+            continue
+        text = str(item.get("criteria") or item.get("name") or "").strip()
+        if not text:
+            continue
+        weight = item.get("weight", "")
+        weight = str(weight).strip() if weight is not None else ""
+        instruction = str(
+            item.get("instruction")
+            or item.get("intruksi")
+            or item.get("focus")
+            or ""
+        ).strip()
+        rubric = normalize_rubric_levels(
+            item.get("rubricLevels")
+            or item.get("rubric_levels")
+            or item.get("rubric")
+        )
+        criteria_list.append(
+            {
+                "criteria": text,
+                "instruction": instruction,
+                "weight": weight,
+                "rubricLevels": rubric,
+            }
+        )
+    return criteria_list
+
+
 def get_token_decimals(token_address):
     if not token_address or token_address == NATIVE_TOKEN:
         return 18
@@ -377,6 +466,21 @@ def cli(account_name, input_json, contract_address, network, gas_limit):
                 "using category from input JSON."
             )
 
+        # AI scoring submission metadata (cases, evaluation criteria, rubric levels)
+        ai_cases = normalize_cases(competition.get("cases"))
+        ai_evaluation_criteria = normalize_evaluation_criteria(
+            competition.get("evaluationCriteria")
+            or competition.get("evaluation_criteria")
+        )
+        if ai_cases:
+            print(f"AI Scoring Cases: {len(ai_cases)}")
+        if ai_evaluation_criteria:
+            print(
+                "AI Scoring Evaluation Criteria: "
+                f"{len(ai_evaluation_criteria)} criteria "
+                f"({sum(len(c['rubricLevels']) for c in ai_evaluation_criteria)} rubric levels)"
+            )
+
         # Collect off-chain attributes matching reference commit 62dcb3aede2516c5756f76648a7382cf9e80bd54
         metadata_payload = {
             "name": competition.get("name", ""),
@@ -408,10 +512,13 @@ def cli(account_name, input_json, contract_address, network, gas_limit):
                 }
                 for i, w in enumerate(winners_data)
             ],
+            # AI scoring submission (cases in array form)
+            "cases": ai_cases,
+            "evaluationCriteria": ai_evaluation_criteria,
         }
 
         comp_cid = competition.get("cid", "")
-        if not comp_cid or any(k in competition for k in ["name", "category", "description", "requirements", "schedule", "guideBookCID", "format"]):
+        if not comp_cid or any(k in competition for k in ["name", "category", "description", "requirements", "schedule", "guideBookCID", "format", "cases", "evaluationCriteria"]):
             print("\nUploading competition metadata to Kubo IPFS (http://localhost:5001/api/v0/add)...")
             uploaded_cid = upload_to_kubo_ipfs(metadata_payload)
             if uploaded_cid:
