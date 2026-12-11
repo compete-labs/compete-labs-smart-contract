@@ -9,7 +9,7 @@ from dotenv import load_dotenv
 load_dotenv()
 
 NATIVE_TOKEN = "0x0000000000000000000000000000000000000000"
-USDT_TOKEN = "0x75edC9335175Fc0552D51D48439F229c10420fe3"
+USDT_TOKEN = "0x01C5C0122039549AD1493B8220cABEdD739BC44E"
 
 
 def upload_to_kubo_ipfs(data: dict, endpoint: str = None) -> str:
@@ -74,7 +74,7 @@ def cli(platform_account_name, contract_address, fee_amount, usdt_address, netwo
         print("\n--- Command 2: Adding USDT Token to Listing Token ---")
         if not contract.isTokenListed(usdt_address):
             print(f"Adding USDT Token ({usdt_address})...")
-            tx2 = contract.addListingToken(usdt_address, sender=account_platform)
+            tx2 = contract.addListingToken(usdt_address, sender=account_platform, gas=100_000)
             print(f"USDT Token TX   : {tx2.txn_hash}")
         else:
             print(f"USDT Token ({usdt_address}) is already listed.")

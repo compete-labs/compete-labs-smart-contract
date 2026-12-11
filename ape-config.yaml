@@ -8,6 +8,7 @@ solidity:
   version: 0.8.27
   import_remapping:
     - "@openzeppelin=OpenZeppelin/5.6.1"
+  evm_version: paris
 
 dependencies:
   - name: OpenZeppelin
@@ -26,8 +27,41 @@ networks:
       ecosystem: bot_chain
       base_ecosystem_plugin: ethereum
       default_provider: node
+    - name: igra_test_net
+      chain_id: 38836
+      ecosystem: igra_chain
+      base_ecosystem_plugin: ethereum
+      default_provider: node
+    - name: base_sepolia
+      chain_id: 84532
+      ecosystem: ethereum
+      default_provider: node
+    - name: celo_sepolia
+      chain_id: 11142220
+      ecosystem: ethereum
+      default_provider: node
+    - name: eth_epolia
+      chain_id: 11155111
+      ecosystem: ethereum
+      default_provider: node
+    - name: ganache
+      chain_id: 1337
+      ecosystem: ethereum
+      default_provider: node
 
 node:
+  ethereum:
+    base_sepolia:
+      uri: https://sepolia.base.org
+    celo_sepolia:
+      uri: https://rpc.ankr.com/celo_sepolia
+    eth_epolia:
+      uri: https://ethereum-sepolia.rpc.thyme.sh/public
+    ganache:
+      uri: http://127.0.0.1:7545
+  igra_chain:
+    igra_test_net:
+      uri: https://galleon-testnet.igralabs.com:8545
   bot_chain:
     bot_chain_test_net:
       uri: https://rpc.bohr.life

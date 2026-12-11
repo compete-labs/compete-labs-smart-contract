@@ -9,3 +9,5 @@ env
 .pytest_cache
 .python-version
 __pycache__
+# Local virtualenv
+venv/

@@ -20,26 +20,14 @@
     "certificateCID": "",
     "guideBookCID": "",
     "platformFeeId": 1,
-    "tokenAddress": "0x75edC9335175Fc0552D51D48439F229c10420fe3",
+    "tokenAddress": "0x01C5C0122039549AD1493B8220cABEdD739BC44E",
     "fee": 1.23
   },
   "winners": [
     {
       "title": "1st Place",
-      "prizeToken": "0x75edC9335175Fc0552D51D48439F229c10420fe3",
-      "prizeAmount": 2,
-      "certificateCID": ""
-    },
-    {
-      "title": "2nd Place",
-      "prizeToken": "0x75edC9335175Fc0552D51D48439F229c10420fe3",
-      "prizeAmount": 1.5,
-      "certificateCID": ""
-    },
-    {
-      "title": "3rd Place",
-      "prizeToken": "0x75edC9335175Fc0552D51D48439F229c10420fe3",
-      "prizeAmount": 1,
+      "prizeToken": "0x01C5C0122039549AD1493B8220cABEdD739BC44E",
+      "prizeAmount": 0.1,
       "certificateCID": ""
     }
   ]

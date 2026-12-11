@@ -82,6 +82,38 @@ def upload_file_to_kubo_ipfs(file_path: str, endpoint: str = None) -> str:
     filename = os.path.basename(file_path)
     with open(file_path, "rb") as f:
         files = {"file": (filename, f.read())}
+def get_category_competition(title: str = "Ideathon") -> dict | None:
+    """Query tabel category_competition (DB indexer) berdasarkan title.
+
+    Mengembalikan dict {id, title} atau None jika tidak ditemukan / DB gagal.
+    """
+    database_url = os.getenv(
+        "INDEXER_DATABASE_URL",
+        "postgresql://postgres:1234567890@localhost:5432/compete-labs",
+    )
+    try:
+        import psycopg2
+        import psycopg2.extras
+
+        with psycopg2.connect(database_url) as conn:
+            with conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cur:
+                cur.execute(
+                    """
+                    SELECT id, title
+                    FROM category_competition
+                    WHERE title = %s AND deleted_at IS NULL
+                    LIMIT 1
+                    """,
+                    (title,),
+                )
+                row = cur.fetchone()
+                return dict(row) if row else None
+    except Exception as e:
+        print(f"Warning: Failed to query category '{title}' from indexer DB: {e}")
+        return None
+
+
+def is_dummy_cid(val: str) -> bool:
 
     try:
         response = requests.post(endpoint, files=files, timeout=30)
@@ -202,7 +234,14 @@ def get_token_decimals(token_address):
 @click.argument("input_json", type=click.Path(exists=True))
 @click.option("--contract", "contract_address", default=None, help="Contract address (default: COMPETITION_CONTRACT from .env)")
 @click.option("--network", help="Network specifier")
-def cli(account_name, input_json, contract_address, network):
+@click.option(
+    "--gas-limit",
+    type=int,
+    default=3_000_000,
+    help="Explicit gas limit for createCompetition (skips eth_estimateGas; "
+    "some RPCs like Ankr cap estimateGas far below the real requirement).",
+)
+def cli(account_name, input_json, contract_address, network, gas_limit):
     contract_address = contract_address or os.getenv("COMPETITION_CONTRACT")
     if not contract_address:
         print("Error: Contract address not provided and COMPETITION_CONTRACT not set in .env")
@@ -323,10 +362,29 @@ def cli(account_name, input_json, contract_address, network):
             if w_cert_cid:
                 w["certificateCID"] = w_cert_cid
 
+        # Query kategori 'Ideathon' dari tabel category_competition (indexer DB)
+        category_data = get_category_competition("Ideathon")
+        if category_data:
+            print(
+                f"Category     : {category_data['title']} "
+                f"(id: {category_data['id']}, dari category_competition)"
+            )
+            competition["category"] = category_data["id"]
+            competition["categoryId"] = category_data["id"]
+            competition["categoryTitle"] = category_data["title"]
+        else:
+            print(
+                "Warning: Category 'Ideathon' not found in category_competition; "
+                "using category from input JSON."
+            )
+
         # Collect off-chain attributes matching reference commit 62dcb3aede2516c5756f76648a7382cf9e80bd54
         metadata_payload = {
             "name": competition.get("name", ""),
             "category": competition.get("category", ""),
+            "categoryId": competition.get("categoryId", ""),
+            "category_id": competition.get("categoryId", ""),
+            "categoryTitle": competition.get("categoryTitle", ""),
             "description": competition.get("description", ""),
             "requirements": competition.get("requirements", ""),
             "formation": formation_input,
@@ -483,11 +541,25 @@ def cli(account_name, input_json, contract_address, network):
         if first_prize_token == NATIVE_TOKEN:
             required_native += total_prize_amount
 
-        tx_kwargs = {"sender": akun}
+        # Estimasi biaya gas (max fee per gas * gas limit) agar balance
+        # yang kurang terdeteksi sebelum tx dikirim, bukan saat send.
+        try:
+            max_fee_per_gas = provider.network.ecosystem.max_fee_per_gas or 0
+        except Exception:
+            max_fee_per_gas = 0
+        estimated_gas_cost = gas_limit * max_fee_per_gas
+        total_required_native = required_native + estimated_gas_cost
+        if total_required_native > 0 and akun.balance < total_required_native:
+            print(
+                f"Error: Account {akun.address} has insufficient Native Token balance "
+                f"({akun.balance / 10**18} ETH). Required: "
+                f"{total_required_native / 10**18} ETH "
+                f"(value {required_native / 10**18} + gas ~{estimated_gas_cost / 10**18} ETH)."
+            )
+            return
+
+        tx_kwargs = {"sender": akun, "gas": gas_limit}
         if required_native > 0:
-            if akun.balance < required_native:
-                print(f"Error: Account {akun.address} has insufficient Native Token balance ({akun.balance / 10**18} ETH). Required: {required_native / 10**18} ETH.")
-                return
             tx_kwargs["value"] = required_native
 
         if treasury_fee > 0 and fee_token != NATIVE_TOKEN:
