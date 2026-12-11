@@ -82,6 +82,21 @@ def upload_file_to_kubo_ipfs(file_path: str, endpoint: str = None) -> str:
     filename = os.path.basename(file_path)
     with open(file_path, "rb") as f:
         files = {"file": (filename, f.read())}
+
+    try:
+        response = requests.post(endpoint, files=files, timeout=30)
+        response.raise_for_status()
+        result = response.json()
+        cid = result.get("Hash")
+        if cid:
+            upload_cache[abs_path] = cid
+            return cid
+        raise ValueError(f"No Hash in Kubo response: {result}")
+    except Exception as e:
+        print(f"Warning: Failed to upload file '{file_path}' to Kubo IPFS ({endpoint}): {e}")
+        return ""
+
+
 def get_category_competition(title: str = "Ideathon") -> dict | None:
     """Query tabel category_competition (DB indexer) berdasarkan title.
 
@@ -114,19 +129,16 @@ def get_category_competition(title: str = "Ideathon") -> dict | None:
 
 
 def is_dummy_cid(val: str) -> bool:
-
-    try:
-        response = requests.post(endpoint, files=files, timeout=30)
-        response.raise_for_status()
-        result = response.json()
-        cid = result.get("Hash")
-        if cid:
-            upload_cache[abs_path] = cid
-            return cid
-        raise ValueError(f"No Hash in Kubo response: {result}")
-    except Exception as e:
-        print(f"Warning: Failed to upload file '{file_path}' to Kubo IPFS ({endpoint}): {e}")
-        return ""
+    if not val or not isinstance(val, str):
+        return True
+    val = val.strip()
+    if not val:
+        return True
+    if os.path.exists(val):
+        return True
+    if "CID" in val or "dummy" in val.lower() or val.startswith("QmDefault") or len(val) < 30:
+        return True
+    return False
 
 
 def upload_to_kubo_ipfs(data: dict, endpoint: str = None) -> str:
@@ -148,19 +160,6 @@ def upload_to_kubo_ipfs(data: dict, endpoint: str = None) -> str:
     except Exception as e:
         print(f"Warning: Failed to upload to Kubo IPFS ({endpoint}): {e}")
         return ""
-
-
-def is_dummy_cid(val: str) -> bool:
-    if not val or not isinstance(val, str):
-        return True
-    val = val.strip()
-    if not val:
-        return True
-    if os.path.exists(val):
-        return True
-    if "CID" in val or "dummy" in val.lower() or val.startswith("QmDefault") or len(val) < 30:
-        return True
-    return False
 
 
 def cid_exists_on_kubo(cid: str) -> bool:
